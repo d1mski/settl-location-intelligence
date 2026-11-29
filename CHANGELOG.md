@@ -4,6 +4,17 @@ All notable changes to **settl. — Location Intelligence** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Telemetry is on in production builds.** `.env.production` sets the Umami
+  and Sentry values (public by design), so every build reports usage and errors
+  without hand-set env vars. The `/here` widget now reports too.
+
+### Fixed
+- **Sentry no longer receives coordinates.** Event URLs and navigation and
+  fetch breadcrumbs have their query strings stripped before sending.
+
 ## [1.2.0] — 2026-07-25 — Truthfulness Pass
 
 The theme of this release is that the app should never claim to know something

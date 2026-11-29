@@ -6,7 +6,7 @@
 // URL. That failure is completely silent — the app works, the dashboard fills
 // up, and the coordinates are simply gone.
 import { describe, expect, it } from 'vitest';
-import { createUmamiScript } from './telemetry';
+import { createUmamiScript, scrubBreadcrumb, scrubEvent, stripQuery } from './telemetry';
 
 describe('createUmamiScript', () => {
   it('strips the query string, which carries the pinned coordinates', () => {
@@ -28,5 +28,25 @@ describe('createUmamiScript', () => {
     // The src is operator-configured, but the attributes we add must never
     // interpolate app state.
     expect(s.outerHTML).not.toMatch(/data-[a-z-]*=["'][^"']*\blat\b/);
+  });
+});
+
+describe('Sentry scrubbing', () => {
+  it('strips coordinates from the event URL', () => {
+    const e = scrubEvent({ request: { url: 'https://dimski.co.uk/experiments/settl/?lat=51.5&lon=-0.1' } });
+    expect(e.request.url).toBe('https://dimski.co.uk/experiments/settl/');
+  });
+
+  it('strips coordinates from navigation and fetch breadcrumbs', () => {
+    const nav = scrubBreadcrumb({ data: { from: '/?lat=1&lon=2', to: '/?lat=3&lon=4' } });
+    expect(nav.data).toEqual({ from: '/', to: '/', url: undefined });
+    const f = scrubBreadcrumb({ data: { url: 'https://api.open-meteo.com/v1/forecast?latitude=51.5', status_code: 200 } });
+    expect(f.data.url).toBe('https://api.open-meteo.com/v1/forecast');
+    expect(f.data.status_code).toBe(200);
+  });
+
+  it('leaves non-string values alone', () => {
+    expect(stripQuery(undefined)).toBeUndefined();
+    expect(stripQuery(42)).toBe(42);
   });
 });
